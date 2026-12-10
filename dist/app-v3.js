@@ -43,8 +43,11 @@ const browseQuery=`query($page:Int,$search:String,$genre:String){Page(page:$page
 const seasonalQuery=`query($season:MediaSeason!,$seasonYear:Int!){Page(page:1,perPage:50){media(type:ANIME,isAdult:false,status:RELEASING,season:$season,seasonYear:$seasonYear,sort:TRENDING_DESC){id title{romaji english native}coverImage{large}averageScore episodes format status seasonYear genres description(asHtml:false)}}}`;
 const heroQuery=`query{gojo:Character(search:"Satoru Gojo"){name{full}image{large}}naruto:Character(search:"Naruto Uzumaki"){name{full}image{large}}luffy:Character(search:"Monkey D. Luffy"){name{full}image{large}}tanjiro:Character(search:"Tanjirou Kamado"){name{full}image{large}}}`;
 
-const favorites=()=>JSON.parse(localStorage.getItem(favoritesKey)||'[]');
-const setFavorites=value=>{localStorage.setItem(favoritesKey,JSON.stringify(value));updateFavoriteCount()};
+const collectionOwner=()=>window.SempaiDb?.localUserId?.()||null;
+const collectionKey=(key,owner=collectionOwner())=>owner?key+':account:'+encodeURIComponent(owner):key;
+function collectionRead(key,owner=collectionOwner()){try{const value=JSON.parse(localStorage.getItem(collectionKey(key,owner))||'[]');return Array.isArray(value)?value:[]}catch{return []}}
+const favorites=()=>collectionRead(favoritesKey);
+const setFavorites=value=>{localStorage.setItem(collectionKey(favoritesKey),JSON.stringify(value));updateFavoriteCount()};
 const updateFavoriteCount=()=>document.querySelector('#favoriteCount').textContent=favorites().length;
 const animeTitle=anime=>anime.title.english||anime.title.romaji||anime.title.native;
 const escapeHtml=(value='')=>{const node=document.createElement('div');node.textContent=value;return node.innerHTML};let toastTimer;const toast=message=>{const box=document.querySelector('#toast');if(!box)return;clearTimeout(toastTimer);box.textContent=message;box.classList.remove('show');requestAnimationFrame(()=>box.classList.add('show'));toastTimer=setTimeout(()=>{box.classList.remove('show');box.textContent=''},3200)};
