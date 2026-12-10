@@ -29,9 +29,10 @@ async function syncFor(owner){
   if(!pendingChanges(owner).some(x=>x.id===change.id&&x.time===change.time&&x.action===change.action))continue;
   const current=byId.get(change.id),remoteTime=Date.parse(current?.updated_at)||0;
   // If the server has a newer version, do not overwrite it with an older queued change.
-  if(current&&remoteTime>=change.time)continue;
-  if(change.action==='delete'){if(current)await db().deleteEntry(change.id,owner)}
-  else{const item=watchlist().find(x=>x.id===change.id);if(item)await db().upsertEntry(dbEntry(item),owner)}
+  if(current&&(!current.updated_at||remoteTime>=change.time))continue;
+  // Match the server revision read above: a competing edit must not be overwritten.
+  if(change.action==='delete'){if(current)await db().deleteEntry(change.id,owner,current.updated_at)}
+  else{const item=watchlist().find(x=>x.id===change.id);if(item)await db().upsertEntry(dbEntry(item),owner,current?.updated_at??null)}
  }
  const latest=await db().listEntries(owner);assertOwner();
  const stillPending=pendingChanges(owner).filter(x=>!snapshot.some(y=>x.id===y.id&&x.time===y.time&&x.action===y.action));
