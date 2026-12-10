@@ -6,8 +6,7 @@ const essentialAssets=assets.filter(path=>!optionalAssets.includes(path));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(essentialAssets);
- // Optional artwork cannot prevent installing the offline shell.
- await Promise.allSettled(optionalAssets.map(path=>cache.addAll([path])));
+ // Optional artwork is cached on demand by the fetch handler, not during install.
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
